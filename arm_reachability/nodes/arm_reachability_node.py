@@ -9,10 +9,11 @@ Topics / services (private names):
   ~query_line    visualization_msgs/Marker, the last queried line coloured by its point scores
   ~line_score    arm_reachability/LineReachability, reachability of a Cartesian line for a given approach direction
 Parameters: ~config (YAML, default: the package's ur5_mobipick.yaml), ~map_file (cache, default under ~/.ros), ~rebuild,
-~tf_prefix, ~robot_description_param (default /robot_description), ~allow_dh_fallback (default false), ~cache_dir (default $ARM_REACHABILITY_CACHE_DIR or ~/.ros, where maps are cached), ~min_index (drop voxels below it from the cloud), ~samples, ~limits_from_urdf (default true), ~publish_period.
+~load_only (true: the cached map must be there and fit the arm, else the node ends with an error: it never builds), ~tf_prefix, ~robot_description_param (default /robot_description), ~allow_dh_fallback (default false), ~cache_dir (default $ARM_REACHABILITY_CACHE_DIR or ~/.ros, where maps are cached), ~min_index (drop voxels below it from the cloud), ~samples, ~limits_from_urdf (default true), ~publish_period.
 """
 import hashlib
 import os
+import threading
 
 import numpy as np
 import rospy
@@ -35,6 +36,10 @@ def _as_bool(value) -> bool:
     return value is True or str(value).strip().lower() in ('true', '1', 'yes', 'on')
 
 
+class MapNotLoaded(RuntimeError):
+    '''no usable cached map, and building one is forbidden'''
+
+
 class Node:
     def __init__(self):
         import rospkg
@@ -50,6 +55,7 @@ class Node:
         self.model = model_from_config(self.cfg, urdf, prefix, allow_dh=_as_bool(rospy.get_param('~allow_dh_fallback', False)))
         rospy.loginfo('arm_reachability: kinematics from %s', 'the robot description chain on ' + desc
                       if type(self.model).__name__ == 'ChainArmModel' else 'the nominal DH values of the config file')
+        self.answered, self.lock = 0, threading.Lock()   # how many lines were scored, numbered in the log
         self.map = self.load_or_build()
         self.min_index = float(rospy.get_param('~min_index', 0.0))
         self.tf = tf2_ros.Buffer()
@@ -80,6 +86,8 @@ class Node:
                 rospy.logwarn('arm_reachability: map %s does not fit (%s), rebuilding', path, why)
             except Exception as e:      # a damaged cache is rebuilt
                 rospy.logwarn('arm_reachability: cache %s unreadable (%s), rebuilding', path, e)
+        if _as_bool(rospy.get_param('~load_only', False)):
+            raise MapNotLoaded('the map %s is absent, damaged or not for this arm, and load_only is set: it is not built. Build it first' % path)
         rospy.loginfo('arm_reachability: building the map from %d joint samples (about %d s)', samples, samples // 400000)
         m = build_map(self.model, cfg['voxel'], cfg['lo'], cfg['hi'], cfg['n_dirs'], samples, seed=cfg['seed'])
         try:
@@ -141,9 +149,22 @@ class Node:
         resp.scores = ls.scores
         from geometry_msgs.msg import Point
         resp.points = [Point(*p) for p in ls.points]
+        with self.lock:
+            self.answered += 1
+            number = self.answered
+        rospy.loginfo('arm_reachability query %s', self.transcript(number, s, e, a, req, resp))
         resp.message = 'reachable' if ls.reachable else 'unreachable from point %d of %d' % (resp.first_blocked, len(ls.points))
         self.show_line(ls)
         return resp
+
+    @staticmethod
+    def transcript(number, start, end, axis, req, resp):
+        '''one line per answered question: what was asked, in the arm's base frame, and what was answered'''
+        def xyz(p):
+            return ','.join('%.9f' % float(v) for v in p)
+        tolerance = req.tolerance_deg if req.tolerance_deg > 0 else 25.0
+        return '%d: start=%s end=%s axis=%s tol_deg=%.3f min_score=%.9f reachable=%s' % (
+            number, xyz(start), xyz(end), 'any' if axis is None else xyz(axis), tolerance, resp.min_score, 'true' if resp.reachable else 'false')
 
     def show_line(self, ls):
         from geometry_msgs.msg import Point
@@ -158,5 +179,9 @@ class Node:
 
 if __name__ == '__main__':
     rospy.init_node('arm_reachability')
-    Node()
+    try:
+        Node()
+    except MapNotLoaded as e:
+        rospy.logfatal('arm_reachability: %s', e)
+        raise SystemExit(1)
     rospy.spin()

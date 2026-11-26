@@ -124,6 +124,77 @@ class TestNode(unittest.TestCase):
         m2 = self.mod.Node().map
         self.assertTrue(np.array_equal(m1.comfort, m2.comfort))
 
+    def logged(self, call):
+        rospy, out = sys.modules['rospy'], []
+        real = rospy.loginfo
+        rospy.loginfo = lambda text, *x: out.append(text % x if x else text)
+        try:
+            return call(), out
+        finally:
+            rospy.loginfo = real
+
+    @staticmethod
+    def fields(line):
+        return dict({'number': line.split('query ')[1].split(':')[0]}, **dict(part.split('=', 1) for part in line.split(': ', 1)[1].split(' ')))
+
+    def test_every_answered_question_is_one_numbered_line(self):
+        axis = types.SimpleNamespace(x=0.0, y=0.0, z=-1.0)
+        first = self.node.answered
+        r, out = self.logged(lambda: [self.node.on_line_score(self.req(axis=axis)) for _ in range(3)])
+        lines = [t for t in out if 'query ' in t]
+        self.assertEqual([self.fields(t)['number'] for t in lines], [str(first + k) for k in (1, 2, 3)])
+        f = self.fields(lines[0])
+        self.assertEqual([float(v) for v in f['start'].split(',')], [0.4, -0.2, 0.2])
+        self.assertEqual([float(v) for v in f['end'].split(',')], [0.4, 0.2, 0.2])
+        self.assertEqual([float(v) for v in f['axis'].split(',')], [0.0, 0.0, -1.0])
+        self.assertEqual((float(f['tol_deg']), f['reachable']), (25.0, str(r[0].reachable).lower()))
+        self.assertAlmostEqual(float(f['min_score']), r[0].min_score, places=8)
+
+    def test_a_failed_question_has_no_line_and_an_unreachable_one_has(self):
+        first = self.node.answered
+        _, out = self.logged(lambda: self.node.on_line_score(self.req(frame_id='odom')))
+        self.assertEqual(([t for t in out if 'query ' in t], self.node.answered), ([], first))
+        far = self.req(start=types.SimpleNamespace(x=0.4, y=0.0, z=0.2), end=types.SimpleNamespace(x=2.5, y=0.0, z=0.2), tolerance_deg=10.0)
+        _, out = self.logged(lambda: self.node.on_line_score(far))
+        f = self.fields([t for t in out if 'query ' in t][0])
+        self.assertEqual((f['reachable'], float(f['tol_deg']), f['axis']), ('false', 10.0, 'any'))
+        self.assertEqual(self.node.answered, first + 1)
+
+    def test_load_only_never_builds(self):
+        rospy, old = sys.modules['rospy'], sys.modules['rospy'].get_param
+        built = []
+        real = self.mod.build_map
+        self.mod.build_map = lambda *a, **k: built.append(1) or real(*a, **k)
+        base = {'~samples': 400000, '~limits_from_urdf': False, '~allow_dh_fallback': True, '~load_only': True}
+        there = os.path.join(self.tmp, 'm.npz')
+        torn = os.path.join(self.tmp, 'torn.npz')
+        with open(torn, 'wb') as f:
+            f.write(b'not a map')
+        try:
+            for value in (True, 'true'):   # a launch file gives text
+                for path in (os.path.join(self.tmp, 'absent.npz'), torn):
+                    p = dict(base, **{'~map_file': path, '~load_only': value})
+                    rospy.get_param = lambda name, default=None: p.get(name, default)
+                    with self.assertRaises(self.mod.MapNotLoaded) as c:
+                        self.mod.Node()
+                    self.assertIn(path, str(c.exception))
+                    self.assertIn('load_only', str(c.exception))
+            p = dict(base, **{'~map_file': there, '~samples': 12345})   # the grid or samples do not fit
+            rospy.get_param = lambda name, default=None: p.get(name, default)
+            with self.assertRaises(self.mod.MapNotLoaded):
+                self.mod.Node()
+            self.assertEqual(built, [])
+            p = dict(base, **{'~map_file': there})
+            rospy.get_param = lambda name, default=None: p.get(name, default)
+            self.assertTrue(np.array_equal(self.mod.Node().map.comfort, self.node.map.comfort))   # a fitting one is loaded
+            self.assertEqual(built, [])
+            p = dict(base, **{'~map_file': os.path.join(self.tmp, 'new.npz'), '~load_only': 'false', '~samples': 20000})
+            rospy.get_param = lambda name, default=None: p.get(name, default)
+            self.mod.Node()
+            self.assertEqual(built, [1])   # without load_only it builds, as before
+        finally:
+            rospy.get_param, self.mod.build_map = old, real
+
     # ---- request frame, axis, fallback and cached maps -------------------------------------------------------------
     def test_a_request_in_another_frame_is_transformed_and_the_axis_kept(self):
         node = self.node

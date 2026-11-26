@@ -1,12 +1,19 @@
 <launch>
-  <!-- Reachability map of the arm as a PointCloud2 for RViz (add a PointCloud2 display on /arm_reachability/cloud,
+  <!-- Reachability map of the arm as a PointCloud2 for RViz (add a PointCloud2 display on <ns>/arm_reachability/cloud,
        Color Transformer RGB8) and the line_score service. No simulator needed: the map is mathematical. -->
-  <arg name="tf_prefix" default=""/>
+  <arg name="namespace" default="" doc="namespace of the node (its service is then /namespace/arm_reachability/line_score); empty = the global one"/>
+  <arg name="tf_prefix" default="$(eval arg('namespace').strip('/') + '/' if arg('namespace').strip('/') else '')" doc="prefix of the arm's links and joints, by default namespace/"/>
+  <arg name="robot_description_param" default="$(eval ('/' + arg('namespace').strip('/') if arg('namespace').strip('/') else '') + '/robot_description')" doc="the parameter that holds the robot description, by default the one of the namespace"/>
+  <arg name="cache_dir" default="" doc="folder the map is kept in (read when it fits the arm, else built, about 25 s); empty = the node's own default"/>
+  <arg name="load_only" default="false" doc="true: the map must be in the cache folder and fit the arm, else the node ends with an error (it never builds one)"/>
   <arg name="rebuild" default="false"/>
   <arg name="min_index" default="0.0" doc="hide voxels with a reachability index below this"/>
-  <node pkg="arm_reachability" type="arm_reachability_node.py" name="arm_reachability" output="screen">
+  <node pkg="arm_reachability" type="arm_reachability_node.py" name="arm_reachability" output="screen" ns="/$(arg namespace)">
     <param name="tf_prefix" value="$(arg tf_prefix)"/>
+    <param name="robot_description_param" value="$(arg robot_description_param)"/>
+    <param name="load_only" value="$(arg load_only)"/>
     <param name="rebuild" value="$(arg rebuild)"/>
     <param name="min_index" value="$(arg min_index)"/>
+    <param unless="$(eval arg('cache_dir') == '')" name="cache_dir" value="$(arg cache_dir)"/>
   </node>
 </launch>

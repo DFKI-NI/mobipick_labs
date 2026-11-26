@@ -20,7 +20,10 @@ gripper_tcp x axis = the flange z axis); the roll about it is not part of the ma
 
 ## Use
 
-    roslaunch arm_reachability arm_reachability.launch tf_prefix:=<robot namespace>/
+    roslaunch arm_reachability arm_reachability.launch namespace:=mobipick
+
+The node (and its `line_score` service) then stands in that namespace, takes the links with the prefix `mobipick/` and reads the
+robot description of that namespace; `cache_dir` is the folder the map is kept in.
 
 RViz: add a PointCloud2 on `/arm_reachability/cloud`, Color Transformer RGB8 (colour = reachability index, viridis; the
 `index` field holds the number). The last queried line is a coloured line strip on `/arm_reachability/query_line`.
