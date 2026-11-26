@@ -1,0 +1,23 @@
+# Reachability along a straight line (e.g. a pushing line) of the arm's reachability map.
+# frame_id: frame of start, end and axis (empty = the arm's base frame); others are transformed with tf.
+string frame_id
+geometry_msgs/Point start
+geometry_msgs/Point end
+# the tool's approach direction along the whole line; a zero vector asks for any direction
+geometry_msgs/Vector3 axis
+# angular tolerance of the approach direction in degrees (<= 0: 25), sample spacing in m (<= 0: half a voxel)
+float32 tolerance_deg
+float32 step
+# a point counts as reachable when its score is above this (0 = reached at all)
+float32 min_score
+---
+bool success
+string message
+bool reachable
+float32 min_score
+float32 mean_score
+float32 fraction_reachable
+# index into `points` of the first unreachable point, -1 when all are reachable
+int32 first_blocked
+float32[] scores
+geometry_msgs/Point[] points

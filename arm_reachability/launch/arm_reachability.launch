@@ -1,0 +1,12 @@
+<launch>
+  <!-- Reachability map of the arm as a PointCloud2 for RViz (add a PointCloud2 display on /arm_reachability/cloud,
+       Color Transformer RGB8) and the line_score service. No simulator needed: the map is mathematical. -->
+  <arg name="tf_prefix" default=""/>
+  <arg name="rebuild" default="false"/>
+  <arg name="min_index" default="0.0" doc="hide voxels with a reachability index below this"/>
+  <node pkg="arm_reachability" type="arm_reachability_node.py" name="arm_reachability" output="screen">
+    <param name="tf_prefix" value="$(arg tf_prefix)"/>
+    <param name="rebuild" value="$(arg rebuild)"/>
+    <param name="min_index" value="$(arg min_index)"/>
+  </node>
+</launch>

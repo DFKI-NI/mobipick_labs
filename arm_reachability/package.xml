@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>arm_reachability</name>
+  <version>0.1.0</version>
+  <description>Reachability (capability) map of a serial arm from a purely mathematical forward-kinematics model with the real joint limits, published to RViz as a PointCloud2, with a service that scores the reachability of a Cartesian line.</description>
+
+  <maintainer email="oscar.lima@dfki.de">Oscar Lima</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend>message_generation</build_depend>
+  <build_depend>geometry_msgs</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
+  <exec_depend>rospkg</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+</package>

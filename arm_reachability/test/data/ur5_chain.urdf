@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<robot name="arm_chain">
+  <joint name="ur5_base_link-base_link_inertia" type="fixed">
+    <parent link="ur5_base_link"/><child link="ur5_base_link_inertia"/>
+    <origin xyz="0 0 0" rpy="0 0 3.141592653589793"/>
+  </joint>
+  <joint name="ur5_shoulder_pan_joint" type="revolute">
+    <parent link="ur5_base_link_inertia"/><child link="ur5_shoulder_link"/>
+    <origin xyz="0 0 0.08936214330885116" rpy="0 0 2.81727992575692e-06"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.141592653589793" upper="3.141592653589793" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_shoulder_lift_joint" type="revolute">
+    <parent link="ur5_shoulder_link"/><child link="ur5_upper_arm_link"/>
+    <origin xyz="0.0001821452893181683 0 0" rpy="1.569595294389289 0 2.093609007672084e-05"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.141592653589793" upper="0.7400196028455958" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_elbow_joint" type="revolute">
+    <parent link="ur5_upper_arm_link"/><child link="ur5_forearm_link"/>
+    <origin xyz="-0.4253088254295869 0 0" rpy="3.14157060170481 3.139938372903938 3.141584485809974"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0.0" upper="2.93005874824808" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_wrist_1_joint" type="revolute">
+    <parent link="ur5_forearm_link"/><child link="ur5_wrist_1_link"/>
+    <origin xyz="-0.3924247057368533 0.001764421912694606 0.1104694383148228" rpy="3.125621974962372 -3.141105686201642 -3.141576781097763"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.141592653589793" upper="0.0" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_wrist_2_joint" type="revolute">
+    <parent link="ur5_wrist_1_link"/><child link="ur5_wrist_2_link"/>
+    <origin xyz="1.089910267432447e-05 -0.09481018393202882 6.291453961056355e-05" rpy="1.570132742697001 0 -5.772759383183389e-05"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.141592653589793" upper="3.141592653589793" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_wrist_3_joint" type="revolute">
+    <parent link="ur5_wrist_2_link"/><child link="ur5_wrist_3_link"/>
+    <origin xyz="2.469054499528621e-05 0.08249607896625931 5.956729552210166e-05" rpy="1.571518388811858 3.141592653589793 -3.14153022169784"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0.5235987755982988" upper="4.799655442984406" effort="150" velocity="3.14"/>
+  </joint>
+  <joint name="ur5_wrist_3-flange" type="fixed">
+    <parent link="ur5_wrist_3_link"/><child link="ur5_flange"/>
+    <origin xyz="0 0 0" rpy="0 -1.5707963267948966 -1.5707963267948966"/>
+  </joint>
+  <joint name="ur5_flange-tool0" type="fixed">
+    <parent link="ur5_flange"/><child link="ur5_tool0"/>
+    <origin xyz="0 0 0" rpy="1.5707963267948966 0 1.5707963267948966"/>
+  </joint>
+  <joint name="ft300_fix" type="fixed">
+    <parent link="ur5_tool0"/><child link="ft300_mounting_plate"/>
+    <origin xyz="0 0 -0.004" rpy="0 0 -1.5707963267948966"/>
+  </joint>
+  <joint name="ft300_mounting_plate_joint" type="fixed">
+    <parent link="ft300_mounting_plate"/><child link="ft300_sensor"/>
+    <origin xyz="0 0 0.0415" rpy="0 3.141592653589793 0"/>
+  </joint>
+  <joint name="measurement_joint" type="fixed">
+    <parent link="ft300_sensor"/><child link="robotiq_ft_frame_id"/>
+    <origin xyz="0 0 0" rpy="0 3.141592653589793 -1.5707963267948966"/>
+  </joint>
+  <joint name="ft300_coupling_joint" type="fixed">
+    <parent link="robotiq_ft_frame_id"/><child link="gripper_coupling_link"/>
+    <origin xyz="0 0 0.004" rpy="0 0 -1.5707963267948966"/>
+  </joint>
+  <joint name="coupling_2f140_joint" type="fixed">
+    <parent link="gripper_coupling_link"/><child link="gripper_robotiq_arg2f_base_link"/>
+    <origin xyz="0 0 0.004" rpy="0 0 0"/>
+  </joint>
+  <joint name="gripper_tcp_joint" type="fixed">
+    <parent link="gripper_robotiq_arg2f_base_link"/><child link="gripper_tcp"/>
+    <origin xyz="0 0 0.1975" rpy="0 -1.5707963267948966 0"/>
+  </joint>
+</robot>

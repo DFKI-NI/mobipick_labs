@@ -1,0 +1,21 @@
+# Arm model of the Mobipick UR5 for arm_reachability. Lengths in m, joint limits in degrees.
+# DH values: UR5 (CB3) standard parameters. The joint limits are the real robot's (mobipick_description/config/joint_limits.yaml):
+# shoulder_lift and elbow are cut by the robot structure, wrist_1 <= 0 and wrist_3 30..275 keep the cable guide untangled.
+# tool_offset: the TCP (gripper_tcp) lies 0.243 m along the flange z axis; that axis is the tool's approach direction.
+base_frame: ur5_base_link
+tip_frame: gripper_tcp       # with the robot description present, the kinematics follow its joint chain base_frame -> tip_frame
+base_yaw: 3.141592653589793      # the DH base frame is turned by pi about z against ur5_base_link (UR convention)
+joint_names: [ur5_shoulder_pan_joint, ur5_shoulder_lift_joint, ur5_elbow_joint, ur5_wrist_1_joint, ur5_wrist_2_joint, ur5_wrist_3_joint]
+d: [0.089159, 0.0, 0.0, 0.10915, 0.09465, 0.0823]
+a: [0.0, -0.425, -0.39225, 0.0, 0.0, 0.0]
+alpha_deg: [90.0, 0.0, 0.0, 90.0, -90.0, 0.0]
+lower_deg: [-180.0, -180.0, 0.0, -180.0, -180.0, 30.0]
+upper_deg: [180.0, 42.4, 167.88, 0.0, 180.0, 275.0]
+tool_offset: 0.243
+# the map
+voxel: 0.05
+lo: [-1.2, -1.2, -1.0]
+hi: [1.2, 1.2, 1.3]
+n_dirs: 64
+samples: 10000000
+seed: 0
