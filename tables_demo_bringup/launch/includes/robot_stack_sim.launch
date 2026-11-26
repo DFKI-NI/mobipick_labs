@@ -40,6 +40,7 @@
   <arg name="mtc_cable_guard_named_moves" default="log" />
   <arg name="mtc_place_reject_octomap_occupied" default="false" />
   <arg name="mtc_grasp_check_squeeze" default="false" />
+  <arg name="push_aside_enabled" default="false" />
   <arg name="mtc_cable_replay_live_state" default="false" />
   <arg name="mtc_cable_replay_detour" default="false" />
   <arg name="open_set_box_padding" default="0.0" />
@@ -154,6 +155,7 @@
     <arg name="mtc_cable_guard_named_moves" value="$(arg mtc_cable_guard_named_moves)" />
     <arg name="mtc_place_reject_octomap_occupied" value="$(arg mtc_place_reject_octomap_occupied)" />
     <arg name="mtc_grasp_check_squeeze" value="$(arg mtc_grasp_check_squeeze)" />
+    <arg name="push_aside_enabled" value="$(arg push_aside_enabled)" />
     <arg name="mtc_cable_replay_live_state" value="$(arg mtc_cable_replay_live_state)" />
     <arg name="mtc_cable_replay_detour" value="$(arg mtc_cable_replay_detour)" />
     <arg name="open_set_box_padding" value="$(arg open_set_box_padding)" />
