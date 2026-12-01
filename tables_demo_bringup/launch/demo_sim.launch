@@ -48,7 +48,8 @@
   <arg name="grasp_regrasp_on_overclose" default="false" doc="true: after the close the finger angle is compared with the one flat pads show on the perceived object width; closed 20 mm or more past it (a fingertip pinch) the gripper opens, goes deeper by the excess (at most 3 cm, never into the table, never on a backed-off grasp) and closes again before the lift; careful feature flag, off in code" />
   <arg name="grasp_shape_features" default="false" doc="true: the open-set pick decides top-only versus side grasps from the shape features measured on the point cloud of the detection (height, outline, footprint) instead of the box alone; no shape message = the box rule; careful feature flag, off in code" />
   <arg name="open_set_strip_reported_padding" default="false" doc="take off the padding the open-set detection reports for its box (box_padding of the detected object) instead of open_set_box_padding, which stays the fallback for a detection without it; careful flag, off by default" />
-  <arg name="object_spawn" default="fixed" doc="sim only: fixed = the objects at the fixed poses of the world launch (default); random = the open-set objects (mobipick_open_set_objects) are moved once, after the world is up, to seeded random spots in the reachable front band of tables 1-3 (clear of each other and of the fixed objects). The closed-set (DOPE) objects stay at their fixed poses, so DOPE and the planning scene stay valid. A launch choice, not a feature flag; only the cic_tables world has the table list and sizes for it, other worlds ignore it" />
+  <arg name="object_spawn" default="fixed" doc="sim only: fixed = the objects at the fixed poses of the world launch (default); random = the open-set objects are moved once, after the world is up, to seeded random spots in the reachable front band of tables 1-3 (clear of each other and of the fixed objects), by the spawner of the package named in object_spawner_pkg; without it random keeps the fixed poses. The closed-set (DOPE) objects stay at their fixed poses, so DOPE and the planning scene stay valid. A launch choice, not a feature flag; only the cic_tables world has the table list and sizes for it, other worlds ignore it" />
+  <arg name="object_spawner_pkg" default="" doc="sim only, cic_tables world: package that provides the open-set demo objects, launch/cic_tables_objects.launch (spawned at fixed poses with the world) and launch/spawn_open_set_objects.launch (args world, seed, front_depth, wait_settle; the spawner used by object_spawn:=random); empty (default): no open-set objects and object_spawn:=random keeps the fixed poses. The package is looked up only when it is set, so a workspace without it starts the world without them" />
   <arg name="object_seed" default="0" doc="sim only: seed of object_spawn:=random; the same seed gives the same scene" />
   <arg name="insert_cable_gate" default="false" doc="true: rank insert poses by predicted cable stretch and offer likely safe ones first; safe feature flag, off in code" />
   <arg name="insert_order_ik_timeout" default="0.05" doc="seconds per compute_ik call when the insert orders its candidate poses (each call spends its whole timeout, found or not); 0.05 keeps today's order time; 0.01 is the safe feature flag value (off in code)" />
@@ -100,6 +101,7 @@
     <arg name="grasp_fix" value="$(arg grasp_fix)" />
     <arg name="parking_brake" value="$(arg parking_brake)" />
     <arg name="gui" value="$(arg gui)" />
+    <arg name="object_spawner_pkg" value="$(arg object_spawner_pkg)" />
     <!-- one robot: no robot_colours, the robot and the walls keep the plain look -->
   </include>
   <include file="$(find mobipick_gazebo)/launch/worlds/$(arg world_config)_x$(arg num_robots)_spawn_sim_objects.launch" if="$(eval int(num_robots) > 1)">
@@ -115,8 +117,8 @@
   <!-- the Gazebo cable carrier of robot 1 (spawned once the robot's joint states arrive) -->
   <include if="$(arg cable_carrier_sim)" file="$(find mobipick_cable_entanglement)/launch/cable_carrier_sim.launch" />
 
-  <!-- object_spawn:=random moves the open-set objects once the world has spawned everything (settle 8 s) -->
-  <include file="$(find mobipick_open_set_objects)/launch/spawn_open_set_objects.launch" if="$(eval object_spawn == 'random' and world_config == 'cic_tables' and int(num_robots) == 1)">
+  <!-- object_spawn:=random (with object_spawner_pkg) moves the open-set objects once the world has spawned everything (settle 8 s) -->
+  <include file="$(eval find(object_spawner_pkg) + '/launch/spawn_open_set_objects.launch')" if="$(eval object_spawn == 'random' and object_spawner_pkg != '' and world_config == 'cic_tables' and int(num_robots) == 1)">
     <arg name="world" value="$(arg world_config)" />
     <arg name="seed" value="$(arg object_seed)" />
     <arg name="front_depth" value="0.35" />

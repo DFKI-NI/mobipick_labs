@@ -342,7 +342,7 @@ Limits (as of this writing):
 - The RQt tables demo's pose selector services default to robot 1's global names; with `namespace:=mobipickK` its
   base and arm buttons act on robot K, the pose selector views do not.
 - Only robot 1 gets the optional extras `cable_carrier_sim`, the legacy DOPE object publisher
-  (`legacy_dope_object_publisher`) and the random open-set object placement (`object_spawn:=random`, one robot and
+  (`legacy_dope_object_publisher`) and the random open-set object placement (`object_spawn:=random` with a spawner package in `object_spawner_pkg`, one robot and
   `cic_tables` only).
 - Resources grow with every robot (one MoveIt, navigation and grasplan stack each), and Gazebo's physics runs in
   one thread for all of them: on a development laptop the real-time factor was 1.66 with one robot, 0.83 with two
